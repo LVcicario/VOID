@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* ─── VOID Design Tokens ─── */
+@theme inline {
+  /* Base palette */
+  --color-void-black: #000000;
+  --color-void-white: #f5f0eb;
+  --color-void-gray-100: #e5e5e5;
+  --color-void-gray-400: #a3a3a3;
+  --color-void-gray-600: #525252;
+  --color-void-gray-800: #1a1a1a;
+  --color-void-gray-900: #0a0a0a;
+
+  /* Collection accents (overridden per-collection via CSS vars) */
+  --color-void-accent: var(--void-color-accent, #c026d3);
+
+  /* Typography */
+  --font-display: var(--font-void-display);
+  --font-mono: var(--font-void-mono);
+}
+
+/* ─── Collection Accent Overrides ─── */
+:root {
+  --void-color-accent: #c026d3; /* ARCANE default */
+}
+
+[data-collection="arcane"] {
+  --void-color-accent: #c026d3;
+}
+
+[data-collection="ferro"] {
+  --void-color-accent: #b45309;
+}
+
+[data-collection="ossature"] {
+  --void-color-accent: #f5f0eb;
+}
+
+/* ─── Custom Easings ─── */
+:root {
+  --void-ease-float: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --void-ease-reveal: cubic-bezier(0.77, 0, 0.175, 1);
+  --void-ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  --void-ease-drift: cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+/* ─── Base Resets ─── */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: #000000;
+  color: #f5f0eb;
+  overflow-x: hidden;
+}
+
+body {
+  background: #000000;
+  color: #f5f0eb;
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hide system cursor when custom cursor is active */
+.cursor-active * {
+  cursor: none !important;
+}
+
+/* ─── Selection ─── */
+::selection {
+  background: var(--void-color-accent);
+  color: #000000;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* ─── Reduced Motion ─── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Canvas Layer ─── */
+.void-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.void-ui {
+  position: relative;
+  z-index: 10;
+}
