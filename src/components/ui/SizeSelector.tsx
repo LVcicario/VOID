@@ -1,5 +1,7 @@
 "use client";
 
+import { playSizeSound } from "@/audio/UISounds";
+
 interface SizeSelectorProps {
   sizes: string[];
   selected: string | null;
@@ -24,7 +26,7 @@ export function SizeSelector({
           return (
             <button
               key={size}
-              onClick={() => onSelect(size)}
+              onClick={() => { playSizeSound(); onSelect(size); }}
               className="relative flex h-12 w-14 items-center justify-center border font-mono text-sm uppercase tracking-[0.1em] transition-all duration-300"
               style={{
                 color: isActive ? accentColor : "rgba(255,255,255,0.35)",

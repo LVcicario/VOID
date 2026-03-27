@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
+import { playAcquireSound } from "@/audio/UISounds";
 
 interface AcquireButtonProps {
   accentColor: string;
@@ -45,7 +46,7 @@ export function AcquireButton({
     <button
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      onClick={onAcquire}
+      onClick={() => { playAcquireSound(); onAcquire(); }}
       className="group relative mt-2 overflow-hidden py-4"
     >
       {/* Main text */}

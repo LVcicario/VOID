@@ -1,6 +1,7 @@
 "use client";
 
 import type { Colorway } from "@/collections/types";
+import { playColorwaySound } from "@/audio/UISounds";
 
 interface ColorwaySelectorProps {
   colorways: Colorway[];
@@ -26,7 +27,7 @@ export function ColorwaySelector({
           return (
             <button
               key={cw.hex}
-              onClick={() => onSelect(cw.hex)}
+              onClick={() => { playColorwaySound(cw.hex); onSelect(cw.hex); }}
               className="group flex flex-col items-center gap-3"
             >
               {/* Swatch — bigger */}
