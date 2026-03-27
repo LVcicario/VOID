@@ -2,12 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  webpack: (config) => {
-    config.module.rules.push({
-      test: /\.wgsl$/,
-      type: "asset/source",
-    });
-    return config;
+  turbopack: {
+    rules: {
+      "*.wgsl": {
+        loaders: ["raw-loader"],
+        as: "*.js",
+      },
+    },
+  },
+  images: {
+    formats: ["image/avif", "image/webp"],
   },
   async headers() {
     return [
