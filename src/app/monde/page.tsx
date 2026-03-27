@@ -6,6 +6,7 @@ import { gsap } from "gsap";
 import { WorldCanvas } from "@/components/canvas/WorldCanvas";
 import { ProductUniverse } from "@/components/canvas/ProductUniverse";
 import { Cursor } from "@/components/ui/Cursor";
+import { SoundToggle } from "@/components/ui/SoundToggle";
 import { useWorldStore } from "@/stores/useWorldStore";
 import { getActiveCollection } from "@/collections/registry";
 import type { PieceDefinition } from "@/collections/types";
@@ -16,14 +17,16 @@ export default function MondePage(): React.ReactElement {
 
   const [activePiece, setActivePiece] = useState<PieceDefinition | null>(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const flashRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const worldContainerRef = useRef<HTMLDivElement>(null);
-  const productContainerRef = useRef<HTMLDivElement>(null);
 
+  // ── Enter product: cinematic zoom + color flood ──
   const enterProductUniverse = useCallback(
     (piece: PieceDefinition) => {
       if (isTransitioning || activePiece) return;
       setIsTransitioning(true);
+
+      const accentColor = piece.universeColor ?? "#FFFFFF";
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -32,43 +35,44 @@ export default function MondePage(): React.ReactElement {
         },
       });
 
-      // 1. Flash screen with the product's universe color
-      if (flashRef.current) {
-        flashRef.current.style.backgroundColor =
-          piece.universeColor ?? "#FFFFFF";
+      // 1. World zooms toward the product (approach feeling)
+      if (worldContainerRef.current) {
+        tl.to(worldContainerRef.current, {
+          scale: 1.8,
+          filter: "blur(6px) brightness(1.3)",
+          duration: 0.6,
+          ease: "power3.in",
+        });
+      }
 
-        tl.to(flashRef.current, {
+      // 2. Color flood — accent color fills the screen from center outward
+      if (overlayRef.current) {
+        overlayRef.current.style.background = `radial-gradient(circle at 50% 50%, ${accentColor}ff 0%, ${accentColor}00 70%)`;
+        tl.to(overlayRef.current, {
           opacity: 1,
           duration: 0.4,
-          ease: "power4.in",
+          ease: "power2.in",
+        }, "-=0.3");
+
+        // 3. Full screen flood
+        tl.to(overlayRef.current, {
+          background: accentColor,
+          duration: 0.2,
         });
 
-        // 2. Zoom world container (warp effect)
-        if (worldContainerRef.current) {
-          tl.to(
-            worldContainerRef.current,
-            {
-              scale: 3,
-              filter: "blur(20px)",
-              duration: 0.4,
-              ease: "power4.in",
-            },
-            "<",
-          );
-        }
-
-        // 3. Hold flash briefly
-        tl.to(flashRef.current, {
+        // 4. Fade out to reveal product universe
+        tl.to(overlayRef.current, {
           opacity: 0,
-          duration: 0.6,
+          duration: 0.8,
           ease: "power2.out",
-          delay: 0.15,
+          delay: 0.1,
         });
       }
     },
     [isTransitioning, activePiece],
   );
 
+  // ── Exit product: reverse transition ──
   const exitProductUniverse = useCallback(() => {
     if (isTransitioning) return;
     setIsTransitioning(true);
@@ -77,41 +81,28 @@ export default function MondePage(): React.ReactElement {
       onComplete: () => {
         setActivePiece(null);
         setIsTransitioning(false);
-        // Reset world container
         if (worldContainerRef.current) {
-          gsap.set(worldContainerRef.current, {
-            scale: 1,
-            filter: "none",
-          });
+          gsap.set(worldContainerRef.current, { scale: 1, filter: "none" });
         }
       },
     });
 
-    // Flash back
-    if (flashRef.current) {
-      flashRef.current.style.backgroundColor = "#C026D3";
-      tl.to(flashRef.current, {
-        opacity: 1,
-        duration: 0.3,
-        ease: "power4.in",
-      });
-      tl.to(flashRef.current, {
-        opacity: 0,
-        duration: 0.5,
-        ease: "power2.out",
-        delay: 0.1,
-      });
+    // Quick color flash back to ARCANE magenta
+    if (overlayRef.current) {
+      overlayRef.current.style.background = "#C026D3";
+      tl.fromTo(overlayRef.current,
+        { opacity: 0.8 },
+        { opacity: 0, duration: 0.7, ease: "power2.out" },
+      );
     }
   }, [isTransitioning]);
 
-  // Handle click on the canvas to detect product clicks
   const handleCanvasClick = useCallback(() => {
     if (!hoveredProductSlug) return;
 
     const collection = getActiveCollection();
     if (!collection) return;
 
-    // Find the piece definition
     for (const zone of collection.zones) {
       const piece = zone.pieces.find((p) => p.slug === hoveredProductSlug);
       if (piece) {
@@ -125,18 +116,17 @@ export default function MondePage(): React.ReactElement {
     <main className="relative h-screen w-screen overflow-hidden bg-black">
       <Cursor />
 
-      {/* ── Transition flash overlay ── */}
+      {/* ── Transition overlay ── */}
       <div
-        ref={flashRef}
+        ref={overlayRef}
         className="pointer-events-none absolute inset-0 z-40 opacity-0"
       />
 
       {/* ── World layer ── */}
       {!activePiece && (
-        <div ref={worldContainerRef} className="h-full w-full" onClick={handleCanvasClick}>
+        <div ref={worldContainerRef} className="h-full w-full origin-center" onClick={handleCanvasClick}>
           <WorldCanvas />
 
-          {/* Loading state */}
           {!isWorldLoaded && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black">
               <p className="animate-pulse font-mono text-sm tracking-widest text-[#f5f0eb]/60">
@@ -145,10 +135,8 @@ export default function MondePage(): React.ReactElement {
             </div>
           )}
 
-          {/* HUD */}
           {isWorldLoaded && (
             <div className="pointer-events-none absolute inset-0 z-10">
-              {/* Navigation hint */}
               <div className="absolute bottom-8 left-1/2 -translate-x-1/2">
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#f5f0eb]/30">
                   {hoveredProductSlug
@@ -157,7 +145,6 @@ export default function MondePage(): React.ReactElement {
                 </p>
               </div>
 
-              {/* Product hover indicator */}
               {hoveredProductSlug && (
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                   <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[var(--void-color-accent)]/20">
@@ -166,14 +153,17 @@ export default function MondePage(): React.ReactElement {
                 </div>
               )}
 
-              {/* Collection name */}
               <div className="absolute left-8 top-8">
                 <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[var(--void-color-accent)]/40">
                   ARCANE
                 </p>
               </div>
 
-              {/* Back to portal */}
+              {/* Sound toggle */}
+              <div className="pointer-events-auto absolute bottom-8 right-8">
+                <SoundToggle />
+              </div>
+
               <div className="pointer-events-auto absolute right-8 top-8">
                 <Link
                   href="/"
@@ -189,7 +179,7 @@ export default function MondePage(): React.ReactElement {
 
       {/* ── Product Universe layer ── */}
       {activePiece && (
-        <div ref={productContainerRef} className="h-full w-full">
+        <div className="h-full w-full overflow-y-auto">
           <ProductUniverse piece={activePiece} onBack={exitProductUniverse} />
         </div>
       )}

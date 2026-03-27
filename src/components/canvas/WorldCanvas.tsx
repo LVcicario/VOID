@@ -10,6 +10,8 @@ import { SpatialController } from "@/engine/camera/SpatialController";
 import { ArcaneWorld } from "@/engine/world/collections/ArcaneWorld";
 import { getActiveCollection } from "@/collections/registry";
 import { useWorldStore } from "@/stores/useWorldStore";
+import { useSignalStore } from "@/stores/useSignalStore";
+import { AlienForm } from "@/engine/objects/AlienForm";
 import type { CollectionDefinition } from "@/collections/types";
 
 export function WorldCanvas(): React.ReactElement {
@@ -29,6 +31,14 @@ export function WorldCanvas(): React.ReactElement {
   const setActiveCollection = useWorldStore((s) => s.setActiveCollection);
   const setActiveZone = useWorldStore((s) => s.setActiveZone);
   const setHoveredProduct = useWorldStore((s) => s.setHoveredProduct);
+
+  // Signal tracking refs
+  const signalIncrementTime = useSignalStore((s) => s.incrementTime);
+  const signalAddHover = useSignalStore((s) => s.addProductHover);
+  const signalCanReveal = useSignalStore((s) => s.canRevealEasterEgg);
+  const signalSetRevealed = useSignalStore((s) => s.setEasterEggRevealed);
+  const easterEggRef = useRef<AlienForm | null>(null);
+  const easterEggRevealedRef = useRef(false);
 
   const checkProductHover = useCallback((): void => {
     const camera = cameraRef.current;
@@ -57,13 +67,14 @@ export function WorldCanvas(): React.ReactElement {
         if (product) {
           product.isHovered = true;
           setHoveredProduct(product.definition.slug);
+          signalAddHover(product.definition.slug);
           return;
         }
       }
     }
 
     setHoveredProduct(null);
-  }, [setHoveredProduct]);
+  }, [setHoveredProduct, signalAddHover]);
 
   const initWorld = useCallback(
     async (collection: CollectionDefinition): Promise<void> => {
@@ -173,6 +184,32 @@ export function WorldCanvas(): React.ReactElement {
         // Product hover detection
         checkProductHover();
 
+        // Signal: track exploration time
+        signalIncrementTime(delta);
+
+        // Easter egg: check conditions and reveal Gant Spectre
+        if (!easterEggRevealedRef.current && signalCanReveal()) {
+          easterEggRevealedRef.current = true;
+          signalSetRevealed();
+          // Create the hidden piece
+          if (sceneRef.current) {
+            const ghostColor = new THREE.Color("#22D3EE");
+            const ghost = new AlienForm(ghostColor, 1.0, 9999);
+            ghost.group.position.set(-2, -6, -18);
+            ghost.group.name = "piece-gant-spectre";
+            ghost.group.userData = { type: "product", slug: "gant-spectre", zone: "zone-abime" };
+            sceneRef.current.add(ghost.group);
+            easterEggRef.current = ghost;
+            console.log("[VOID] Easter egg revealed: Gant Spectre");
+          }
+        }
+
+        // Update easter egg form if it exists
+        if (easterEggRef.current) {
+          easterEggRef.current.update(elapsed);
+          easterEggRef.current.group.rotation.y = elapsed * 0.1;
+        }
+
         // Render
         if (postRef.current) {
           postRef.current.render();
@@ -215,7 +252,7 @@ export function WorldCanvas(): React.ReactElement {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, [initWorld, checkProductHover]);
+  }, [initWorld, checkProductHover, signalIncrementTime, signalCanReveal, signalSetRevealed]);
 
   return (
     <canvas
